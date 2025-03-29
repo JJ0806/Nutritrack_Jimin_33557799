@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="preloaded_fonts" translatable="false">
+        <item>@font/aboreto</item>
+        <item>@font/afacad</item>
+        <item>@font/arimo</item>
+        <item>@font/bagel_fat_one</item>
+        <item>@font/fascinate</item>
+        <item>@font/federant</item>
+    </array>
+</resources>

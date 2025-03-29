@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Nutritrack_Jimin_33557799</string>
+    <string name="title_activity_login_screen">LoginScreen</string>
+    <string name="title_activity_question_screen">QuestionScreen</string>
+</resources>
