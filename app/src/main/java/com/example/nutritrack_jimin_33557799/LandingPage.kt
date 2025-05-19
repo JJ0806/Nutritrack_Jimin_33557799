@@ -99,7 +99,7 @@ fun WelcomeScreen(modifier: Modifier = Modifier){
                     "visit the Monash Nutrition/Dietetics Clinic:" +
                     "https://www.monash.edu/medicine/scs/nutrition/clinics/nutrition",
                 style = MaterialTheme.typography.bodySmall.copy(
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center, color = Color.White
                 ),
                 modifier = Modifier.padding(10.dp)
                 )

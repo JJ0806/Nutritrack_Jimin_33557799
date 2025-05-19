@@ -1,0 +1,82 @@
+package com.example.nutritrack_jimin_33557799.data.patient
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.ui.platform.DisableContentCapture
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import androidx.core.content.edit
+
+class PatientViewModel(application: Application) : AndroidViewModel(application) {
+    private val patientRepository = PatientRepository(application)
+    private val _patients = MutableStateFlow<List<Patient>>(emptyList())
+    val allPatients: StateFlow<List<Patient>>
+        get() = _patients.asStateFlow()
+
+    private val _patient = MutableStateFlow<Patient?>(null)
+    val selectedPatient: StateFlow<Patient?> = _patient.asStateFlow()
+
+    private val _loginResult = MutableStateFlow<Boolean?>(null)
+    val loginResult: StateFlow<Boolean?> = _loginResult.asStateFlow()
+
+    private val _userIDs = MutableStateFlow<List<Int>?>(null)
+    val userIDs: StateFlow<List<Int>?> = _userIDs.asStateFlow()
+
+
+    fun loadPatientsFromCSV(context: Context) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val alreadyImported = prefs.getBoolean("csv_imported", false)
+
+        if (!alreadyImported) {
+            viewModelScope.launch(Dispatchers.IO) {
+                patientRepository.uploadPatients()
+                _patients.value = patientRepository.getAllPatients()
+
+                prefs.edit() { putBoolean("csv_imported", true) }
+            }
+        }
+    }
+
+    fun deletePatientbyID(id: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            patientRepository.deletePatient(id)
+        }
+    }
+
+    fun getPatientbyID(id: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val patient = patientRepository.getPatientByID(id)
+            _patient.value = patient
+        }
+    }
+
+    fun getPatientPassword(id: Int): String? {
+        return patientRepository.getPatientPassword(id)
+    }
+
+    fun updatePatient(id: Int, name:String, password: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            patientRepository.setPatientPassword(id, password)
+            patientRepository.setPatientName(id, name)
+        }
+    }
+
+    fun loginValidation(userID: Int, password: String){
+        viewModelScope.launch(Dispatchers.IO) {
+            val patient = patientRepository.getPatientByID(userID)
+            _loginResult.value = (patient != null && patient.password == password)
+        }
+    }
+
+    fun loaduserIDs(){
+        viewModelScope.launch(Dispatchers.IO) {
+            val userIDs = patientRepository.getAllUserIDs()
+            _userIDs.value = userIDs
+        }
+    }
+}

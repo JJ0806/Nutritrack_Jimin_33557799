@@ -1,5 +1,6 @@
 package com.example.nutritrack_jimin_33557799
 
+import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -7,6 +8,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,31 +29,37 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat.Style
+import com.example.nutritrack_jimin_33557799.data.patient.Patient
+import com.example.nutritrack_jimin_33557799.data.patient.PatientViewModel
 import com.example.nutritrack_jimin_33557799.ui.theme.Nutritrack_Jimin_33557799Theme
-import org.intellij.lang.annotations.JdkConstants.HorizontalAlignment
+import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.Collections.sort
 import kotlin.math.exp
+import kotlin.math.log
+import kotlin.getValue
+
 
 class LoginScreen : ComponentActivity() {
+    private val PatientViewModel: PatientViewModel by viewModels()
+
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             Nutritrack_Jimin_33557799Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    LoginPage(modifier = Modifier.padding(innerPadding))
-                }
+                LoginPage(modifier = Modifier.fillMaxSize(), PatientViewModel)
             }
         }
     }
 }
 
 
-@Preview
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginPage(modifier: Modifier = Modifier) {
+fun LoginPage(modifier: Modifier = Modifier, PatientViewModel: PatientViewModel) {
     val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize().padding(60.dp),
@@ -74,18 +82,21 @@ fun LoginPage(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(10.dp).fillMaxWidth())
 
-        LoginMenu(context)
+        LoginMenu(context, PatientViewModel)
 
     }
 }
 
-
 @Composable
-fun LoginMenu(context: Context) {
-    val userIDs = remember { processUserID(context, "userdata.csv")}
+fun LoginMenu(context:Context, PatientViewModel: PatientViewModel) {
+    val loginresult by PatientViewModel.loginResult.collectAsState()
+    LaunchedEffect(Unit) {
+        PatientViewModel.loaduserIDs()
+    }
+    val userIDs by PatientViewModel.userIDs.collectAsState()
     var expanded by remember { mutableStateOf(false) }
     var selectedUserID by remember { mutableStateOf("") }
-    var userPhoneNO by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
 
     Column(
@@ -120,16 +131,16 @@ fun LoginMenu(context: Context) {
                 onDismissRequest = { expanded = false },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                if (userIDs.isEmpty()) {
+                if (userIDs?.isEmpty() == true) {
                     DropdownMenuItem(
                         text = { Text("No users found") },
                         onClick = { expanded = false })
                 } else {
-                    userIDs.forEach { id ->
+                    userIDs?.forEach { id ->
                         DropdownMenuItem(
-                            text = { Text(id) },
+                            text = { Text(id.toString()) },
                             onClick = {
-                                selectedUserID = id
+                                selectedUserID = id.toString()
                                 expanded = false
                             }
                         )
@@ -140,9 +151,9 @@ fun LoginMenu(context: Context) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        OutlinedTextField(value = userPhoneNO,
-            onValueChange = {userPhoneNO = it},
-            label = { Text("Phone Number") },
+        OutlinedTextField(value = password,
+            onValueChange = {password = it},
+            label = { Text("Enter your password") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -152,9 +163,10 @@ fun LoginMenu(context: Context) {
                 .size(300.dp, 80.dp)
                 .padding(top = 20.dp),
             onClick = {
-            if(loginValidation(context, selectedUserID, userPhoneNO)){
-                context.startActivity(Intent(context,QuestionScreen::class.java))
-            } else {
+            if(loginresult == true){
+                context.startActivity(Intent(context, HomeScreen()::class.java))
+            }
+                else {
                 errorMessage = "Please check your ID and phone number again."
             }
         }) { Text(text = "Login", fontSize = 20.sp)}
@@ -170,38 +182,3 @@ fun LoginMenu(context: Context) {
 }
 
 
-
-fun processUserID(context: Context, fileName: String): List<String> {
-    val userIDs = mutableListOf<String>()
-    val assets = context.assets
-    val inputStream = assets.open(fileName)
-    val reader = BufferedReader(InputStreamReader(inputStream))
-
-    reader.useLines { lines ->
-        lines.drop(1).forEach { line ->
-            val values = line.split(",")
-            if (values.size > 1) {
-                userIDs.add(values[1].trim())
-            }
-        }
-    }
-    return userIDs
-}
-
-fun loginValidation(context: Context, userID: String, phoneNO: String): Boolean{
-    val assets = context.assets
-    val reader = BufferedReader(InputStreamReader(assets.open("userdata.csv")))
-    val isValid = true
-
-    reader.useLines { lines ->
-        lines.drop(1).forEach { line ->
-            val values = line.split(",")
-            if (values[0] == phoneNO && values[1] == userID) {
-                return isValid
-            }
-        }
-    }
-    return !isValid
-}
-
-//11k

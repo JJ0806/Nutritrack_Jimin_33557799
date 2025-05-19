@@ -3,14 +3,17 @@ package com.example.nutritrack_jimin_33557799
 import android.annotation.SuppressLint
 import android.app.TimePickerDialog
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
-import android.widget.TimePicker
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,9 +21,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,23 +39,21 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nutritrack_jimin_33557799.ui.theme.Nutritrack_Jimin_33557799Theme
-import com.example.nutritrack_jimin_33557799.ui.theme.Title
-import org.intellij.lang.annotations.JdkConstants.HorizontalAlignment
-import java.sql.Array
-import java.sql.Time
+import org.json.JSONObject
 import java.util.Calendar
 
 class QuestionScreen : ComponentActivity() {
@@ -65,28 +70,64 @@ class QuestionScreen : ComponentActivity() {
     }
 }
 
-@SuppressLint("CommitPrefEdits")
+
 @Preview
 @Composable
 fun QuestionScreen(modifier: Modifier = Modifier) {
     val mContext = LocalContext.current
-    var isChecked by remember { mutableStateOf(false) }
+    val viewPref = mContext.getSharedPreferences("user_info", Context.MODE_PRIVATE)
+    val currentUser = viewPref.getString("current_user", "")
+    var selectedPersona by remember { mutableStateOf("") }
     val mTime = remember { mutableStateOf("") }
-    val TimeList = remember { mutableListOf<String>() }
-    var mTimePickerDialog = timePicker(mTime)
-    val sharedPref = mContext.getSharedPreferences("user_info", Context.MODE_PRIVATE).edit()
-
+    val timeList = remember { mutableListOf("1","2","3") }
+    var chosenCategories: SnapshotStateMap<String, Boolean>
+    val personaNames = listOf(
+        "Health Devotee", "Mindful Eater", "Wellness Striver", "Balance Seeker",
+        "Health Procrastinator", "Food Carefree"
+    )
+    val personaDescriptions = listOf(
+        "I’m passionate about healthy eating & health plays a big part in my life. " +
+                "I use social media to follow active lifestyle personalities or " +
+                "get new recipes/exercise ideas. I may even buy superfoods or " +
+                "follow a particular type of diet. I like to think I am super healthy.",
+        "I’m health-conscious and being healthy and eating healthy is important to me. " +
+                "Although health means different things to different people, " +
+                "I make conscious lifestyle decisions about eating based on " +
+                "what I believe healthy means. " +
+                "I look for new recipes and healthy eating information on social media.",
+        "I aspire to be healthy (but struggle sometimes). Healthy eating is hard work! " +
+                "I’ve tried to improve my diet, but always find things that make it difficult to stick with the changes. " +
+                "Sometimes I notice recipe ideas or healthy eating hacks, " +
+                "and if it seems easy enough, I’ll give it a go.",
+        "I try and live a balanced lifestyle, and I think that all foods are okay in moderation. " +
+                "I shouldn’t have to feel guilty about eating a piece of cake now and again. " +
+                "I get all sorts of inspiration from social media like finding out about " +
+                "new restaurants, fun recipes and sometimes healthy eating tips.",
+        "I’m contemplating healthy eating but it’s not a priority for me right now. " +
+                "I know the basics about what it means to be healthy, but it doesn’t seem " +
+                "relevant to me right now. I have taken a few steps to be healthier but I am not motivated to " +
+                "make it a high priority because I have too many other things going on in my life.",
+        "I’m not bothered about healthy eating. I don’t really see the point " +
+                "and I don’t think about it. " +
+                "I don’t really notice healthy eating tips or recipes and I don’t care what I eat.")
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(30.dp),
+        modifier = Modifier.fillMaxWidth().padding(15.dp),
         verticalArrangement = Arrangement.Center
     ) {
+        Spacer(modifier = Modifier.height(50.dp))
 
-        DietCategories()
+        chosenCategories = dietCategories()
 
         Spacer(modifier = Modifier.height(15.dp))
 
-        PersonaDescription()
+        PersonaDescription(personaNames, personaDescriptions)
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        selectedPersona = personaDropDown(personaNames)
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text("Timings", style = MaterialTheme.typography.bodySmall.copy(
             fontSize = 20.sp,
@@ -94,31 +135,21 @@ fun QuestionScreen(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize()) {
             Text("What time do you normally eat your biggest meal?",
                 style = MaterialTheme.typography.bodySmall)
 
-            Button(
-                onClick = { mTimePickerDialog.show() },
-            ){
-                Text("Pick the time")
-            }
-            if (mTime.value.isNotEmpty()){
-                TimeList[0] = mTime.value
-            }
+            TimePicker(mTime)
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text("What time do you go to sleep?",
                 style = MaterialTheme.typography.bodySmall)
 
-            Button(
-                onClick = { mTimePickerDialog.show() },
-            ){
-                Text("Pick the time")
-            }
+            TimePicker(mTime)
             if (mTime.value.isNotEmpty()){
-                TimeList[1] = mTime.value
+                timeList[1] = mTime.value
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -126,46 +157,64 @@ fun QuestionScreen(modifier: Modifier = Modifier) {
             Text("What time do you wake up in the morning?",
                 style = MaterialTheme.typography.bodySmall)
 
-            Button(
-                onClick = { mTimePickerDialog.show() },
-            ){
-                Text("Pick the time")
-            }
+            TimePicker(mTime)
             if (mTime.value.isNotEmpty()){
-                TimeList[2] = mTime.value
+                timeList[2] = mTime.value
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ){
+                Button(
+                    modifier = Modifier,
+                    onClick = {
+                        val sharedPref = mContext.getSharedPreferences("user_info", Context.MODE_PRIVATE)
+                        val editor = sharedPref.edit()
+
+                        val existingDataString = sharedPref.getString(currentUser, null)
+                        val existingData = if (existingDataString != null) JSONObject(existingDataString) else JSONObject()
+
+                        existingData.put("mealtime", timeList[0])
+                        existingData.put("sleeptime", timeList[1])
+                        existingData.put("waketime", timeList[2])
+                        existingData.put("persona", selectedPersona)
+
+                        chosenCategories.forEach { (key, value) ->
+                            existingData.put(key, value)
+                        }
+
+                        editor.putString(currentUser, existingData.toString())
+                        editor.apply()
+
+                        mContext.startActivity(Intent(mContext,HomeScreen::class.java))
+                    }
+                ) {
+                    Text("Save")
+                }
             }
         }
-        Button(onClick = {
-            val sharedPref =
-                mContext.getSharedPreferences("user_info", Context.MODE_PRIVATE).edit()
-
-            sharedPref.putString("mealtime", TimeList[0])
-            sharedPref.putString("sleeptime", TimeList[1])
-            sharedPref.putString("waketime", TimeList[2])
-
-
-
-        }) { Text("Save") }
     }
 }
 
 @Preview
 @Composable
-fun DietCategories() {
+fun dietCategories(): SnapshotStateMap<String, Boolean> {
     val foodCategories = listOf(
         "Vegetables", "Fruits", "Seafood", "Fish", "Grains", "Nuts/Seeds",
         "Red Meat", "Poultry", "Eggs"
     )
-
     val checkIndex = remember { mutableStateMapOf<String, Boolean>() }
 
     LaunchedEffect(Unit) {
         foodCategories.forEach { category ->
-            checkIndex.putIfAbsent(category, false)
+            checkIndex[category] = false
         }
     }
 
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column() {
         Text(
             text = "Tick all the categories you can eat",
             style = MaterialTheme.typography.bodySmall.copy(
@@ -185,27 +234,35 @@ fun DietCategories() {
                 for (j in 0 until 3) {
                     val index = i * 3 + j
                     val element = foodCategories[index]
-                        Checkbox(
-                            checked = checkIndex[element] ?: false,
-                            onCheckedChange = { isChecked ->
-                                checkIndex[element] = isChecked
-                            }
-                        )
-                        Text(
-                            text = element, modifier = Modifier.padding( end = 4.dp),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
+                    Checkbox(
+                        checked = checkIndex[element] ?: false,
+                        onCheckedChange = { isChecked ->
+                            checkIndex[element] = isChecked
+                        }
+                    )
+                    Text(
+                        text = element, modifier = Modifier.padding( end = 4.dp),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }
     }
 
-@Preview
+    return checkIndex
+}
+
+
 @Composable
-fun PersonaDescription(){
-    var isChecked by remember { mutableStateOf(false) }
-    var showDialog by remember { mutableStateOf(false) }
+fun PersonaDescription(personaNames: List<String>, personaDescriptions: List<String>){
+    data class PersonaImage(val imageID: Int)
+    val showDialogMap = remember { mutableStateMapOf<String, Boolean>() }
+
+    LaunchedEffect(Unit) {
+        personaNames.forEach { names ->
+            showDialogMap[names] = false
+        }
+    }
 
     Text(
         text = "Choose your Persona",
@@ -220,66 +277,133 @@ fun PersonaDescription(){
 
     Spacer(modifier = Modifier.height(10.dp))
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        Button(onClick = { showDialog = true }) {
-            Text(text = "Health devotee")
-        }
-        if (showDialog) {
-            AlertDialog(
-                onDismissRequest = {showDialog = false},
-                {
-                    Column (
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(text = "Health Devotee",
-                            style = MaterialTheme.typography.titleLarge,
-                            lineHeight = 50.sp)
-
-                        androidx.compose.foundation.Image(
-                            painter = painterResource(id = R.drawable.persona_1),
-                            contentDescription = "persona 1",
-                            modifier = Modifier.size(200.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(15.dp))
-
-                        Text("I’m passionate about healthy eating & health plays a big part in my life. " +
-                                "I use social media to follow active lifestyle personalities or get new recipes/exercise ideas. " +
-                                "I may even buy superfoods or follow a particular type of diet. " +
-                                "I like to think I am super healthy.",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp))
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Button(onClick = {showDialog = false}) {
-                            Text("Dismiss")
-                        }
-                    }
+    for (i in 0 until 2) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.fillMaxWidth()
+        )
+        {
+            for (j in 0 until 3) {
+                val index = i * 3 + j
+                val persona = personaNames[index]
+                val personaDesc = personaDescriptions[index]
+                Button(onClick = { showDialogMap[persona] = true },
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(40.dp)
+                        .padding(3.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+                    {
+                    Text(text = persona, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp))
                 }
-            )
+                val personaImages = listOf(
+                    PersonaImage(R.drawable.persona_1),
+                    PersonaImage(R.drawable.persona_2),
+                    PersonaImage(R.drawable.persona_3),
+                    PersonaImage(R.drawable.persona_4),
+                    PersonaImage(R.drawable.persona_5),
+                    PersonaImage(R.drawable.persona_6)
+                )
+
+                if (showDialogMap[persona] == true) {
+                    AlertDialog(
+                        onDismissRequest = {showDialogMap[persona] = false},
+                        {
+                            Column (
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(text = persona,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    lineHeight = 50.sp)
+
+                                androidx.compose.foundation.Image(
+                                    painter = painterResource(id = personaImages[index].imageID),
+                                    contentDescription = "persona $index",
+                                    modifier = Modifier.size(200.dp)
+                                )
+
+                                Spacer(modifier = Modifier.height(15.dp))
+
+                                Text(text = personaDesc,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp, color = Color.Black))
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Button(onClick = {showDialogMap[persona] = false}) {
+                                    Text("Dismiss")
+                                }
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-fun timePicker(mTime: MutableState<String>): TimePickerDialog{
+fun personaDropDown(personas : List<String>) : String {
+    var expanded by remember { mutableStateOf(false) }
+    var selectedPersona by remember { mutableStateOf("") }
+
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .clickable { expanded = true }
+            .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+            .padding(16.dp)
+    ) {
+        Text(
+            text = if (selectedPersona.isEmpty()) "Select Persona" else selectedPersona,
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            personas.forEach { persona ->
+                DropdownMenuItem(
+                    text = { Text(persona) },
+                    onClick = {
+                        selectedPersona = persona
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+    return selectedPersona
+}
+
+@Composable
+fun TimePicker(mTime: MutableState<String>) {
     val mContext = LocalContext.current
     val mCalendar = Calendar.getInstance()
-
     val mHour = mCalendar.get(Calendar.HOUR_OF_DAY)
     val mMinute = mCalendar.get(Calendar.MINUTE)
+    var showDialog by remember { mutableStateOf(false) }
 
     mCalendar.time = mCalendar.time
 
-    return TimePickerDialog(
-        mContext,
-        {_, mHour: Int, mMinute : Int ->
-            mTime.value = "$mHour:$mMinute"
-        }, mHour, mMinute, false
-    )
+    Button(onClick = { showDialog = true }) {
+        Text("Pick the time")
+    }
+
+    if (showDialog) {
+        TimePickerDialog(
+            mContext,
+            { _, mHour: Int, mMinute: Int ->
+                mTime.value = "$mHour:$mMinute"
+                showDialog = false
+            },
+            mHour,
+            mMinute,
+            false
+        ).show()
+    }
 }
+
+
+
