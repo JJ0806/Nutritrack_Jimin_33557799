@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +78,8 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 
 class HomeScreen : ComponentActivity() {
+
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -157,7 +160,7 @@ fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController) {
     val sharedPref = context.getSharedPreferences("user_info", Context.MODE_PRIVATE)
     val currentUser = sharedPref.getString("current_user", "") ?:""
     val userID = getUserID(context, currentUser)
-    val userScore = getUserScore(context, "userdata.csv", userID)
+    val user =
 
     Column(
         modifier = Modifier

@@ -27,6 +27,9 @@ class PatientViewModel(application: Application) : AndroidViewModel(application)
     private val _userIDs = MutableStateFlow<List<Int>?>(null)
     val userIDs: StateFlow<List<Int>?> = _userIDs.asStateFlow()
 
+    private val _registerResult = MutableStateFlow<Boolean?>(null)
+    val registerResult: StateFlow<Boolean?> = _registerResult.asStateFlow()
+
 
     fun loadPatientsFromCSV(context: Context) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -70,6 +73,17 @@ class PatientViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch(Dispatchers.IO) {
             val patient = patientRepository.getPatientByID(userID)
             _loginResult.value = (patient != null && patient.password == password)
+        }
+    }
+
+    fun registerValidation(userID: Int, phoneno: String, inputPassword: String, confirmpassword: String, name: String){
+        viewModelScope.launch(Dispatchers.IO) {
+            val patient = patientRepository.getPatientByID(userID)
+            _registerResult.value = (patient != null && confirmpassword == inputPassword && patient.phoneNo == phoneno)
+            if (_registerResult.value == true) {
+                patientRepository.setPatientPassword(userID, inputPassword)
+                patientRepository.setPatientName(userID, name)
+            }
         }
     }
 

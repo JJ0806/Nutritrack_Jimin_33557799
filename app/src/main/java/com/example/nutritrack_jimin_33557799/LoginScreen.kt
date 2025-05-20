@@ -90,14 +90,26 @@ fun LoginPage(modifier: Modifier = Modifier, PatientViewModel: PatientViewModel)
 @Composable
 fun LoginMenu(context:Context, PatientViewModel: PatientViewModel) {
     val loginresult by PatientViewModel.loginResult.collectAsState()
+
     LaunchedEffect(Unit) {
+        PatientViewModel.loadPatientsFromCSV(context)
         PatientViewModel.loaduserIDs()
     }
+
     val userIDs by PatientViewModel.userIDs.collectAsState()
     var expanded by remember { mutableStateOf(false) }
     var selectedUserID by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(loginresult) {
+        if (loginresult == true) {
+            context.startActivity(Intent(context, HomeScreen::class.java))
+        }
+        if (loginresult == false) {
+            errorMessage = "Please check your ID and password again."
+        }
+    }
 
     Column(
         modifier = Modifier.padding(16.dp),
@@ -163,13 +175,14 @@ fun LoginMenu(context:Context, PatientViewModel: PatientViewModel) {
                 .size(300.dp, 80.dp)
                 .padding(top = 20.dp),
             onClick = {
-            if(loginresult == true){
-                context.startActivity(Intent(context, HomeScreen()::class.java))
-            }
-                else {
-                errorMessage = "Please check your ID and phone number again."
-            }
+                if (selectedUserID.isNotBlank() && password.isNotBlank()) {
+                    PatientViewModel.loginValidation(selectedUserID.toInt(), password)
+                } else {
+                    errorMessage = "Please fill in both fields."
+                }
         }) { Text(text = "Login", fontSize = 20.sp)}
+
+
 
         if (errorMessage.isNotEmpty()) {
             Text(
@@ -178,6 +191,14 @@ fun LoginMenu(context:Context, PatientViewModel: PatientViewModel) {
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
+
+        Button(
+            modifier = Modifier
+                .size(300.dp, 80.dp)
+                .padding(top = 20.dp),
+            onClick = {
+                context.startActivity(Intent(context, RegisterScreen()::class.java))
+            }) { Text(text = "Register", fontSize = 20.sp)}
     }
 }
 
