@@ -75,12 +75,11 @@ class QuestionScreen : ComponentActivity() {
 @Composable
 fun QuestionScreen(modifier: Modifier = Modifier) {
     val mContext = LocalContext.current
-    val viewPref = mContext.getSharedPreferences("user_info", Context.MODE_PRIVATE)
-    val currentUser = viewPref.getString("current_user", "")
     var selectedPersona by remember { mutableStateOf("") }
     val mTime = remember { mutableStateOf("") }
-    val timeList = remember { mutableListOf("1","2","3") }
+    val timeList = remember { mutableListOf("") }
     var chosenCategories: SnapshotStateMap<String, Boolean>
+    var errorMessage by remember { mutableStateOf("") }
     val personaNames = listOf(
         "Health Devotee", "Mindful Eater", "Wellness Striver", "Balance Seeker",
         "Health Procrastinator", "Food Carefree"
@@ -162,7 +161,15 @@ fun QuestionScreen(modifier: Modifier = Modifier) {
                 timeList[2] = mTime.value
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (errorMessage.isNotEmpty()) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
 
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -171,25 +178,15 @@ fun QuestionScreen(modifier: Modifier = Modifier) {
                 Button(
                     modifier = Modifier,
                     onClick = {
-                        val sharedPref = mContext.getSharedPreferences("user_info", Context.MODE_PRIVATE)
-                        val editor = sharedPref.edit()
+                        if (selectedPersona.isNotEmpty() && timeList.isNotEmpty() && chosenCategories.isNotEmpty()){
 
-                        val existingDataString = sharedPref.getString(currentUser, null)
-                        val existingData = if (existingDataString != null) JSONObject(existingDataString) else JSONObject()
 
-                        existingData.put("mealtime", timeList[0])
-                        existingData.put("sleeptime", timeList[1])
-                        existingData.put("waketime", timeList[2])
-                        existingData.put("persona", selectedPersona)
 
-                        chosenCategories.forEach { (key, value) ->
-                            existingData.put(key, value)
+                            mContext.startActivity(Intent(mContext,HomeScreen::class.java))
+                    }
+                        else{
+                            errorMessage = "Please fill in all the fields."
                         }
-
-                        editor.putString(currentUser, existingData.toString())
-                        editor.apply()
-
-                        mContext.startActivity(Intent(mContext,HomeScreen::class.java))
                     }
                 ) {
                     Text("Save")

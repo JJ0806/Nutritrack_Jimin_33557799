@@ -97,7 +97,6 @@ fun RegisterMenu(context:Context, PatientViewModel: PatientViewModel) {
     var expanded by remember { mutableStateOf(false) }
     var selectedUserID by remember { mutableStateOf("") }
     var phoneNo by remember { mutableStateOf("") }
-    val user by PatientViewModel.selectedPatient.collectAsState()
     var confirmpassword by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
@@ -202,6 +201,15 @@ fun RegisterMenu(context:Context, PatientViewModel: PatientViewModel) {
                 }
             }) { Text(text = "Register", fontSize = 20.sp)}
 
+        if (errorMessage.isNotEmpty()) {
+            Text(
+                text = errorMessage,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+
         LaunchedEffect(registerResult) {
             if (registerResult==true) {
                 context.startActivity(Intent(context, LoginScreen::class.java))
@@ -209,14 +217,6 @@ fun RegisterMenu(context:Context, PatientViewModel: PatientViewModel) {
             if (registerResult==false) {
                 errorMessage = "Please check your input again."
             }
-        }
-
-        if (errorMessage.isNotEmpty()) {
-            Text(
-                text = errorMessage,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
-            )
         }
     }
 }

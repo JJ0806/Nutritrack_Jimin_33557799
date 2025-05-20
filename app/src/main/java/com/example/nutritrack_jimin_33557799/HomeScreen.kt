@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +47,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,13 +73,16 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.nutritrack_jimin_33557799.data.patient.PatientViewModel
 import com.example.nutritrack_jimin_33557799.ui.theme.Nutritrack_Jimin_33557799Theme
 import com.example.nutritrack_jimin_33557799.ui.theme.Typography
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import kotlin.getValue
 
 class HomeScreen : ComponentActivity() {
+    private val PatientViewModel: PatientViewModel by viewModels()
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,7 +92,6 @@ class HomeScreen : ComponentActivity() {
             Nutritrack_Jimin_33557799Theme {
                 val context = LocalContext.current
                 val navController: NavHostController = rememberNavController()
-                var shareText by remember { mutableStateOf("") }
                 Scaffold(
                     bottomBar = {
                         HomeBottomAppBar(navController)
@@ -98,7 +102,7 @@ class HomeScreen : ComponentActivity() {
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                     ) {
-                        MyNavHost(innerPadding, navController)
+                        MyNavHost(innerPadding, navController, PatientViewModel)
                     }
                 }
             }
@@ -107,14 +111,15 @@ class HomeScreen : ComponentActivity() {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyNavHost(innerPadding : PaddingValues, navController: NavHostController){
+fun MyNavHost(innerPadding : PaddingValues, navController: NavHostController,  PatientViewModel: PatientViewModel){
     NavHost(
         navController = navController,
         startDestination = "Home"
     ){
         composable("Home") {
-            HomeScreen(innerPadding, navController)
+            HomeScreen(innerPadding, navController,  PatientViewModel)
         }
 
         composable("Insights") {
@@ -154,13 +159,21 @@ fun HomeBottomAppBar(navController: NavHostController) {
     }
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController) {
+fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController,  PatientViewModel: PatientViewModel) {
     val context = LocalContext.current
-    val sharedPref = context.getSharedPreferences("user_info", Context.MODE_PRIVATE)
-    val currentUser = sharedPref.getString("current_user", "") ?:""
-    val userID = getUserID(context, currentUser)
-    val user =
+    val sharedPref = context.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE)
+    val userID = sharedPref.getInt("id", 0)
+    PatientViewModel.getPatientbyID(userID)
+    val user by PatientViewModel.selectedPatient.collectAsState()
+    val name = user?.name
+    val totalscore = if(user?.sex == "male"){
+        user?.heifaTotalScoreMale
+    } else {
+        user?.heifaTotalScoreFemale
+    }
 
     Column(
         modifier = Modifier
@@ -170,7 +183,7 @@ fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Text("Hello, User $userID", style = MaterialTheme.typography.bodySmall.copy(
+        Text("Hello, $name", style = MaterialTheme.typography.bodySmall.copy(
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold),
             modifier = Modifier.padding(top= 30.dp))
@@ -216,7 +229,7 @@ fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController) {
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        Text("Your Food Quality Score: $userScore/100", style = MaterialTheme.typography.bodySmall)
+        Text("Your Food Quality Score: $/100", style = MaterialTheme.typography.bodySmall)
 
         Spacer(Modifier.height(10.dp))
 

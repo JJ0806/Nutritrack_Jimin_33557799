@@ -33,7 +33,7 @@ interface FoodIntakeDao {
     @Query("UPDATE foodintake SET redMeat = :newRedMeat WHERE userID = :userID")
     suspend fun updateRedMeat(userID: Int, newRedMeat: Boolean)
 
-    @Query("UPDATE foodintake SET seafood = :newSeafood WHERE userID = :userID")
+    @Query("UPDATE  foodintake SET seafood = :newSeafood WHERE userID = :userID")
     suspend fun updateSeafood(userID: Int, newSeafood: Boolean)
 
     @Query("UPDATE foodintake SET poultry = :newPoultry WHERE userID = :userID")

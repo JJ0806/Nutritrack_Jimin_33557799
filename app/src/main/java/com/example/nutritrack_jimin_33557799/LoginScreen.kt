@@ -39,6 +39,7 @@ import java.util.Collections.sort
 import kotlin.math.exp
 import kotlin.math.log
 import kotlin.getValue
+import androidx.core.content.edit
 
 
 class LoginScreen : ComponentActivity() {
@@ -95,16 +96,22 @@ fun LoginMenu(context:Context, PatientViewModel: PatientViewModel) {
         PatientViewModel.loadPatientsFromCSV(context)
         PatientViewModel.loaduserIDs()
     }
-
     val userIDs by PatientViewModel.userIDs.collectAsState()
     var expanded by remember { mutableStateOf(false) }
     var selectedUserID by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val user by PatientViewModel.selectedPatient.collectAsState()
     var errorMessage by remember { mutableStateOf("") }
 
     LaunchedEffect(loginresult) {
         if (loginresult == true) {
-            context.startActivity(Intent(context, HomeScreen::class.java))
+            PatientViewModel.getPatientbyID(selectedUserID.toInt())
+            val prefs = context.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE)
+            with(prefs.edit()) {
+                putInt("id", selectedUserID.toInt())
+                apply()
+            }
+            context.startActivity(Intent(context, QuestionScreen()::class.java))
         }
         if (loginresult == false) {
             errorMessage = "Please check your ID and password again."
