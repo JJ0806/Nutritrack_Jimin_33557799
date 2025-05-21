@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +81,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import coil3.compose.AsyncImage
 import com.example.nutritrack_jimin_33557799.data.foodintake.FoodIntakeViewModel
 import com.example.nutritrack_jimin_33557799.data.network.FruitResponseModel
 import com.example.nutritrack_jimin_33557799.data.patient.Patient
@@ -244,9 +246,11 @@ fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController,  p
             Spacer(modifier = Modifier.width(20.dp))
 
             Box(
-                modifier = Modifier.clickable { navController.navigate("Insights") }
+                modifier = Modifier
+                    .clickable { navController.navigate("Insights") }
                     .background(color = Color(0xFF0B9959))
-                    .size(120.dp, 20.dp).clip(RoundedCornerShape(20.dp))
+                    .size(120.dp, 20.dp)
+                    .clip(RoundedCornerShape(20.dp))
             ){
                 Text("See all scores >", style = MaterialTheme.typography.bodySmall)
             }
@@ -322,7 +326,9 @@ fun InsightsScreen(innerPadding: PaddingValues, patientViewModel: PatientViewMod
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp)
             ){
                 Text(text = scoreLabels[i], style = MaterialTheme.typography.bodySmall.copy(
                     textAlign = TextAlign.Left
@@ -415,6 +421,7 @@ fun InsightsScreen(innerPadding: PaddingValues, patientViewModel: PatientViewMod
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NutriCoach(innerPadding: PaddingValues, patientViewModel: PatientViewModel){
     val repository = FruitsRepostiory()
@@ -422,139 +429,178 @@ fun NutriCoach(innerPadding: PaddingValues, patientViewModel: PatientViewModel){
     val coroutineScope = rememberCoroutineScope()
     var errorMessage by remember { mutableStateOf("") }
     var fruitInfo by remember { mutableStateOf<FruitResponseModel?>(null) }
+    val userId = LocalContext.current.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE).getInt("id", 0)
+    patientViewModel.getPatientbyID(userId)
+    val user by patientViewModel.selectedPatient.collectAsState()
+    var fruitScore =
+        if(user?.sex == "Male"){
+            user?.fruitHEIFAscoreMale
+        }else{
+            user?.fruitHEIFAscoreFemale
+        }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(10.dp)
-        ) {
-            TextField(
-            value = fruit,
-            onValueChange = { fruit = it },
-            label = { Text("Enter fruit name") },
-            modifier = Modifier.padding(16.dp)
-        )
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) { if(fruitScore?.toInt() == 10) {
+                Text(text = "Your fruit score is perfect! Keep up the great job.",
+                    style = MaterialTheme.typography.bodySmall.copy(Color.White))
 
-            if (errorMessage.isNotEmpty()) {
-                Text(
-                    text = errorMessage,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                AsyncImage(
+                    model = "https://picsum.photos/seed/{seed}/1200/600",
+                    contentDescription = "Random Image",
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .fillMaxSize()
                 )
-            }
+            }else{
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp)
+                ) {
+                    TextField(
+                        value = fruit,
+                        onValueChange = { fruit = it },
+                        label = { Text("Enter fruit name") },
+                        modifier = Modifier.padding(16.dp)
+                    )
 
-            Button(
-                onClick = {
-                    if(fruit.isNotEmpty()){
-                        coroutineScope.launch {
-                            val fetchedFruitInfo = repository.getFruit(fruit)
-                            if (fetchedFruitInfo != null) {
-                                fruitInfo = fetchedFruitInfo
-                            } else {
-                                errorMessage = "Fruit not found or network error"
+                    if (errorMessage.isNotEmpty()) {
+                        Text(
+                            text = errorMessage,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            if(fruit.isNotEmpty()){
+                                coroutineScope.launch {
+                                    val fetchedFruitInfo = repository.getFruit(fruit)
+                                    if (fetchedFruitInfo != null) {
+                                        fruitInfo = fetchedFruitInfo
+                                    } else {
+                                        errorMessage = "Fruit not found or network error"
+                                    }
+                                }
                             }
-                        }
+                            else{
+                                errorMessage = "Please enter the name of the fruit"
+                            }
+                        },
+                        modifier = Modifier
+                            .padding(3.dp)
+                            .size(200.dp, 30.dp)
+                    ) {
+                        Text("search",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.sp
+                            ) )
                     }
-                    else{
-                        errorMessage = "Please enter the name of the fruit"
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(5.dp)
+                        .size(30.dp)
+                        .background(Color.White, shape = RoundedCornerShape(5.dp))
+                        .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+                ){
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start
+                    ){
+                        Text("Calories: ", textAlign = TextAlign.Left)
+
+                        Spacer(modifier = Modifier.width(20.dp))
+
+                        fruitInfo?.nutritions?.calories.let { Text(it.toString()) }
                     }
-                },
-                modifier = Modifier.padding(3.dp).size(200.dp, 30.dp)
-            ) {
-                Text("search",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                       fontSize = 13.sp
-                    ) )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(5.dp)
+                        .size(30.dp)
+                        .background(Color.White, shape = RoundedCornerShape(5.dp))
+                        .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+                ){
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start
+                    ){
+                        Text("Carbohydrates: ", textAlign = TextAlign.Left)
+
+                        Spacer(modifier = Modifier.width(20.dp))
+
+                        fruitInfo?.nutritions?.carbohydrates.let { Text(it.toString()) }
+                    }
+
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(5.dp)
+                        .size(30.dp)
+                        .background(Color.White, shape = RoundedCornerShape(5.dp))
+                        .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+                ){
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        Text("Protein: ", textAlign = TextAlign.Left)
+
+                        Spacer(modifier = Modifier.width(20.dp))
+
+                        fruitInfo?.nutritions?.protein.let { Text(it.toString()) }
+                    }
+
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(5.dp)
+                        .size(30.dp)
+                        .background(Color.White, shape = RoundedCornerShape(5.dp))
+                        .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+                ){
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start){
+                        Text("Fat: ", textAlign = TextAlign.Left)
+
+                        Spacer(modifier = Modifier.width(20.dp))
+
+                        fruitInfo?.nutritions?.fat.let { Text(it.toString()) }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(5.dp)
+                        .size(30.dp)
+                        .background(Color.White, shape = RoundedCornerShape(5.dp))
+                        .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+                ){
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start){
+                        Text("Sugar: ", textAlign = TextAlign.Left)
+
+                        Spacer(modifier = Modifier.width(20.dp))
+
+                        fruitInfo?.nutritions?.sugar.let { Text(it.toString()) }
+                }
             }
-        }
-
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
-            .background(Color.White, shape = RoundedCornerShape(5.dp))
-            .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
-        ){
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start
-            ){
-                Text("Calories: ", textAlign = TextAlign.Left)
-
-                Spacer(modifier = Modifier.width(20.dp))
-
-                fruitInfo?.nutritions?.calories.let { Text(it.toString()) }
-            }
-        }
-
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
-                .background(Color.White, shape = RoundedCornerShape(5.dp))
-                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
-        ){
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start
-            ){
-                Text("Carbohydrates: ", textAlign = TextAlign.Left)
-
-                Spacer(modifier = Modifier.width(20.dp))
-
-                fruitInfo?.nutritions?.carbohydrates.let { Text(it.toString()) }
-            }
-
-        }
-
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
-                .background(Color.White, shape = RoundedCornerShape(5.dp))
-                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
-        ){
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start
-            ) {
-                Text("Protein: ", textAlign = TextAlign.Left)
-
-                Spacer(modifier = Modifier.width(20.dp))
-
-                fruitInfo?.nutritions?.protein.let { Text(it.toString()) }
-            }
-
-        }
-
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
-                .background(Color.White, shape = RoundedCornerShape(5.dp))
-                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
-        ){
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start){
-                Text("Fat: ", textAlign = TextAlign.Left)
-
-                Spacer(modifier = Modifier.width(20.dp))
-
-                fruitInfo?.nutritions?.fat.let { Text(it.toString()) }
-            }
-        }
-
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
-                .background(Color.White, shape = RoundedCornerShape(5.dp))
-                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
-        ){
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start){
-                Text("Sugar: ", textAlign = TextAlign.Left)
-
-                Spacer(modifier = Modifier.width(20.dp))
-
-                fruitInfo?.nutritions?.sugar.let { Text(it.toString()) }
-            }
-
         }
     }
 }
@@ -583,10 +629,15 @@ fun Settings(innerPadding: PaddingValues, patientViewModel: PatientViewModel){
                 color = Color(0xFF75E973)
             ),
             textAlign = TextAlign.Left,
-            modifier = Modifier.padding(10.dp).fillMaxWidth())
+            modifier = Modifier
+                .padding(10.dp)
+                .fillMaxWidth())
 
-        Box( modifier = Modifier.fillMaxWidth()
-            .padding(10.dp).background(Color.White, RectangleShape).size(150.dp)
+        Box( modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(Color.White, RectangleShape)
+            .size(150.dp)
         ){
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
