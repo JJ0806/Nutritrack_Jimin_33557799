@@ -31,12 +31,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,11 +50,13 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusModifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.platform.LocalContext
@@ -73,16 +80,23 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.nutritrack_jimin_33557799.data.foodintake.FoodIntakeViewModel
+import com.example.nutritrack_jimin_33557799.data.network.FruitResponseModel
+import com.example.nutritrack_jimin_33557799.data.patient.Patient
 import com.example.nutritrack_jimin_33557799.data.patient.PatientViewModel
+import com.example.nutritrack_jimin_33557799.data.repository.FruitsRepostiory
 import com.example.nutritrack_jimin_33557799.ui.theme.Nutritrack_Jimin_33557799Theme
 import com.example.nutritrack_jimin_33557799.ui.theme.Typography
+import kotlinx.coroutines.launch
 import org.json.JSONObject
+import retrofit2.Retrofit
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import kotlin.getValue
 
 class HomeScreen : ComponentActivity() {
-    private val PatientViewModel: PatientViewModel by viewModels()
+    private val patientViewModel: PatientViewModel by viewModels()
+    private val foodIntakeViewModel: FoodIntakeViewModel by viewModels()
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,7 +116,7 @@ class HomeScreen : ComponentActivity() {
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                     ) {
-                        MyNavHost(innerPadding, navController, PatientViewModel)
+                        MyNavHost(innerPadding, navController, patientViewModel)
                     }
                 }
             }
@@ -113,17 +127,25 @@ class HomeScreen : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyNavHost(innerPadding : PaddingValues, navController: NavHostController,  PatientViewModel: PatientViewModel){
+fun MyNavHost(innerPadding : PaddingValues, navController: NavHostController,  patientViewModel: PatientViewModel){
     NavHost(
         navController = navController,
         startDestination = "Home"
     ){
         composable("Home") {
-            HomeScreen(innerPadding, navController,  PatientViewModel)
+            HomeScreen(innerPadding, navController,  patientViewModel)
         }
 
         composable("Insights") {
-            InsightsScreen(innerPadding)
+            InsightsScreen(innerPadding, patientViewModel)
+        }
+
+        composable("NutriCoach") {
+            NutriCoach(innerPadding, patientViewModel)
+        }
+
+        composable("Settings") {
+            Settings(innerPadding, patientViewModel)
         }
     }
 }
@@ -134,7 +156,9 @@ fun HomeBottomAppBar(navController: NavHostController) {
     var selectedItem by remember { mutableStateOf(0) }
     val items = listOf(
         "Home",
-        "Insights"
+        "Insights",
+        "NutriCoach",
+        "Settings"
     )
 
     NavigationBar(
@@ -146,6 +170,8 @@ fun HomeBottomAppBar(navController: NavHostController) {
                     when (item) {
                         "Home" -> Icon(Icons.Filled.Home, contentDescription = "Home")
                         "Insights" -> Icon(Icons.Filled.Info, contentDescription = "Insights")
+                        "NutriCoach" -> Icon(Icons.Filled.Star, contentDescription = "NutriCoach")
+                        "Settings" -> Icon(Icons.Filled.Build, contentDescription = "Settings")
                     }
                 },
                 label = {Text(item)},
@@ -160,14 +186,13 @@ fun HomeBottomAppBar(navController: NavHostController) {
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController,  PatientViewModel: PatientViewModel) {
+fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController,  patientViewModel: PatientViewModel) {
     val context = LocalContext.current
     val sharedPref = context.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE)
     val userID = sharedPref.getInt("id", 0)
-    PatientViewModel.getPatientbyID(userID)
-    val user by PatientViewModel.selectedPatient.collectAsState()
+    patientViewModel.getPatientbyID(userID)
+    val user by patientViewModel.selectedPatient.collectAsState()
     val name = user?.name
     val totalscore = if(user?.sex == "male"){
         user?.heifaTotalScoreMale
@@ -229,7 +254,7 @@ fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController,  P
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        Text("Your Food Quality Score: $/100", style = MaterialTheme.typography.bodySmall)
+        Text("Your Food Quality Score: $totalscore/100", style = MaterialTheme.typography.bodySmall)
 
         Spacer(Modifier.height(10.dp))
 
@@ -254,11 +279,13 @@ fun HomeScreen(innerPadding: PaddingValues, navController: NavHostController,  P
 
 
 @Composable
-fun InsightsScreen(innerPadding: PaddingValues) {
+fun InsightsScreen(innerPadding: PaddingValues, patientViewModel: PatientViewModel) {
     val context = LocalContext.current
-    val sharedPref = context.getSharedPreferences("user_info", Context.MODE_PRIVATE)
-    val userID = sharedPref.getString("ID", "")
-    val scores = processScores(context, "userdata.csv", userID.toString())
+    val sharedPref = context.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE)
+    val userID = sharedPref.getInt("id", 0)
+    patientViewModel.getPatientbyID(userID)
+    val user by patientViewModel.selectedPatient.collectAsState()
+    val sex = user?.sex
     val scoreLabels = listOf(
         "Total",
         "Discretionary",
@@ -272,9 +299,10 @@ fun InsightsScreen(innerPadding: PaddingValues) {
         "Alcohol",
         "Water",
         "Sugar",
-        "Saturated Fat",
         "Unsaturated Fat"
     )
+    patientViewModel.getScores(userID, sex.toString())
+    val scores by patientViewModel.allScores.collectAsState()
 
     Column(
         verticalArrangement = Arrangement.Top,
@@ -302,14 +330,14 @@ fun InsightsScreen(innerPadding: PaddingValues) {
 
                 if(scoreLabels[i] == "Alcohol" || scoreLabels[i] == "Water"){
                     LinearProgressIndicator(
-                        progress = { scores[i].toFloat() / 5f },
+                        progress = { scores?.getOrNull(i)?.toFloat()?.div(5f) ?: 0f },
                         modifier = Modifier.size(130.dp, 5.dp),
                         color = Color(0xFF0B9959),
                         strokeCap = StrokeCap.Round
                     )
                 }else{
                     LinearProgressIndicator(
-                        progress = { scores[i].toFloat() / 10f },
+                        progress = { scores?.getOrNull(i)?.toFloat()?.div(10f) ?: 0f },
                         modifier = Modifier.size(130.dp, 5.dp),
                         color = Color(0xFF0B9959),
                         strokeCap = StrokeCap.Round
@@ -317,12 +345,12 @@ fun InsightsScreen(innerPadding: PaddingValues) {
                 }
 
                 if(scoreLabels[i] == "Alcohol" || scoreLabels[i] == "Water"){
-                    Text(text = "${scores[i]}/5",
+                    Text(text = "${scores?.get(i)}/5",
                         style = MaterialTheme.typography.bodySmall.copy(
                             textAlign = TextAlign.Right),
                         modifier = Modifier.size(70.dp, 20.dp))
                 }else{
-                    Text(text = "${scores[i]}/10",
+                    Text(text = "${scores?.get(i)}/10",
                         style = MaterialTheme.typography.bodySmall.copy(
                             textAlign = TextAlign.Right),
                         modifier = Modifier.size(70.dp, 20.dp))
@@ -339,13 +367,13 @@ fun InsightsScreen(innerPadding: PaddingValues) {
             ), modifier = Modifier.size(70.dp, 20.dp))
 
             LinearProgressIndicator(
-                progress = { scores[0].toFloat() / 100f },
+                progress = { scores?.getOrNull(0)?.toFloat()?.div(100f) ?: 0f },
                 modifier = Modifier.size(200.dp, 10.dp),
                 color = Color(0xFF0B9959),
                 strokeCap = StrokeCap.Round
             )
 
-            Text(text = "${scores[0]}/100",
+            Text(text = "${scores?.get(0)}/100",
                 style = MaterialTheme.typography.bodySmall.copy(
                     textAlign = TextAlign.Right),
                 modifier = Modifier.size(80.dp, 20.dp))
@@ -355,9 +383,9 @@ fun InsightsScreen(innerPadding: PaddingValues) {
 
         val shareText = buildString {
             for (i in 1 until scoreLabels.size) {
-                append("${scoreLabels[i]}: ${scores[i]}\n")
+                append("${scoreLabels[i]}: ${scores?.get(i)}\n")
             }
-            append("${scoreLabels[0]}: ${scores[0]}/100\n")
+            append("${scoreLabels[0]}: ${scores?.get(0)}/100\n")
         }
 
         Button(
@@ -380,67 +408,249 @@ fun InsightsScreen(innerPadding: PaddingValues) {
             },
             modifier = Modifier.padding(top = 10.dp)
         ) {
-            Icon(Icons.Filled.Build, contentDescription = "Upgrade")
+            Icon(Icons.Filled.Star, contentDescription = "Upgrade")
             Spacer(modifier = Modifier.width(8.dp))
             Text("Improve my diet")
         }
     }
 }
 
-fun getUserID(context: Context, currentUser: String): String {
-    val sharedPref = context.getSharedPreferences("user_info", Context.MODE_PRIVATE)
-    val userString = sharedPref.getString(currentUser, null)
-    val userJson = userString?.let { JSONObject(it) }
-    Log.d("HomeDebug", "currentUser: $currentUser")
-    Log.d("HomeDebug", "userRawData: $userString")
+@Composable
+fun NutriCoach(innerPadding: PaddingValues, patientViewModel: PatientViewModel){
+    val repository = FruitsRepostiory()
+    var fruit by remember { mutableStateOf("") }
+    val coroutineScope = rememberCoroutineScope()
+    var errorMessage by remember { mutableStateOf("") }
+    var fruitInfo by remember { mutableStateOf<FruitResponseModel?>(null) }
 
-    if (userJson != null) {
-        return userJson.optString("ID", null.toString())
-    }
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(10.dp)
+        ) {
+            TextField(
+            value = fruit,
+            onValueChange = { fruit = it },
+            label = { Text("Enter fruit name") },
+            modifier = Modifier.padding(16.dp)
+        )
 
-    return "00"
-}
+            if (errorMessage.isNotEmpty()) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
 
-fun getUserScore(context: Context, fileName: String, userID: String): String? {
-    val assets = context.assets
-    val inputStream = assets.open(fileName)
-    val reader = BufferedReader(InputStreamReader(inputStream))
-
-    reader.useLines { lines ->
-        lines.drop(1).forEach { line ->
-            val values = line.split(",")
-            if (values[1] == userID){
-                return if (values[2] == "Male") values[3] else values[4]
+            Button(
+                onClick = {
+                    if(fruit.isNotEmpty()){
+                        coroutineScope.launch {
+                            val fetchedFruitInfo = repository.getFruit(fruit)
+                            if (fetchedFruitInfo != null) {
+                                fruitInfo = fetchedFruitInfo
+                            } else {
+                                errorMessage = "Fruit not found or network error"
+                            }
+                        }
+                    }
+                    else{
+                        errorMessage = "Please enter the name of the fruit"
+                    }
+                },
+                modifier = Modifier.padding(3.dp).size(200.dp, 30.dp)
+            ) {
+                Text("search",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                       fontSize = 13.sp
+                    ) )
             }
         }
+
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
+            .background(Color.White, shape = RoundedCornerShape(5.dp))
+            .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+        ){
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
+            ){
+                Text("Calories: ", textAlign = TextAlign.Left)
+
+                Spacer(modifier = Modifier.width(20.dp))
+
+                fruitInfo?.nutritions?.calories.let { Text(it.toString()) }
+            }
+        }
+
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
+                .background(Color.White, shape = RoundedCornerShape(5.dp))
+                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+        ){
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
+            ){
+                Text("Carbohydrates: ", textAlign = TextAlign.Left)
+
+                Spacer(modifier = Modifier.width(20.dp))
+
+                fruitInfo?.nutritions?.carbohydrates.let { Text(it.toString()) }
+            }
+
+        }
+
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
+                .background(Color.White, shape = RoundedCornerShape(5.dp))
+                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+        ){
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
+            ) {
+                Text("Protein: ", textAlign = TextAlign.Left)
+
+                Spacer(modifier = Modifier.width(20.dp))
+
+                fruitInfo?.nutritions?.protein.let { Text(it.toString()) }
+            }
+
+        }
+
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
+                .background(Color.White, shape = RoundedCornerShape(5.dp))
+                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+        ){
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start){
+                Text("Fat: ", textAlign = TextAlign.Left)
+
+                Spacer(modifier = Modifier.width(20.dp))
+
+                fruitInfo?.nutritions?.fat.let { Text(it.toString()) }
+            }
+        }
+
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(5.dp).size(30.dp)
+                .background(Color.White, shape = RoundedCornerShape(5.dp))
+                .border(1.dp, Color.Gray, shape = RoundedCornerShape(5.dp))
+        ){
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start){
+                Text("Sugar: ", textAlign = TextAlign.Left)
+
+                Spacer(modifier = Modifier.width(20.dp))
+
+                fruitInfo?.nutritions?.sugar.let { Text(it.toString()) }
+            }
+
+        }
     }
-    return null
 }
 
+@Composable
+fun Settings(innerPadding: PaddingValues, patientViewModel: PatientViewModel){
+    val context = LocalContext.current
+    val sharedPref = context.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE)
+    val userID = sharedPref.getInt("id", 0)
+    patientViewModel.getPatientbyID(userID)
+    val user by patientViewModel.selectedPatient.collectAsState()
+    val name = user?.name
+    val phoneNo = user?.phoneNo
 
-fun processScores(context: Context, fileName: String, userID: String): List<String> {
-    val scores = mutableListOf<String>()
-    val assets = context.assets
-    val inputStream = assets.open(fileName)
-    val reader = BufferedReader(InputStreamReader(inputStream))
-    val femaleHeifaIndexes = listOf(4, 6, 9, 20, 30, 34, 37, 41, 44, 47, 50, 54, 57, 60)
-    val maleHeifaIndexes = listOf(3, 5, 8, 19, 29, 33, 36, 40, 43, 46, 49, 53, 56, 59)
+    Column(
+        verticalArrangement = Arrangement.Top,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .padding(innerPadding)
+            .fillMaxSize()
+            .padding(10.dp)
+    ){
+        Text(text = "Account",
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 20.sp,
+                color = Color(0xFF75E973)
+            ),
+            textAlign = TextAlign.Left,
+            modifier = Modifier.padding(10.dp).fillMaxWidth())
 
-    reader.useLines { lines ->
-        lines.drop(1).forEach { line ->
-            val values = line.split(",")
-            if (values[1] == userID) {
-                if(values[2] == "Female"){
-                    femaleHeifaIndexes.forEach { index ->
-                        scores.add(values[index])
-                    }
-                } else {
-                    maleHeifaIndexes.forEach { index ->
-                        scores.add(values[index])
+        Box( modifier = Modifier.fillMaxWidth()
+            .padding(10.dp).background(Color.White, RectangleShape).size(150.dp)
+        ){
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ){
+                Row(
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(10.dp)
+                ) {
+                    Icon(Icons.Filled.AccountCircle, contentDescription = "name")
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(text = "$name",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 20.sp,
+                            color = Color.Black,
+                            textAlign = TextAlign.Center
+                        )
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(10.dp)
+                ) {
+                    Icon(Icons.Filled.Phone, contentDescription = "phoneno")
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(text = "$phoneNo",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 20.sp,
+                            color = Color.Black
+                        )
+                    )
+                }
+
+
+                Row(
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(10.dp)
+                ){
+                    Icon(Icons.Filled.CheckCircle, contentDescription = "ID")
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(text = "$userID",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 20.sp,
+                            color = Color.Black
+                        )
+                    )
                 }
             }
         }
-    }
-    return scores
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Button(
+            modifier = Modifier
+                .size(180.dp, 80.dp),
+            onClick = {
+                with(sharedPref.edit()) {
+                    clear()
+                    apply()
+                }
+                context.startActivity(Intent(context, LoginScreen::class.java))
+            }) { Text(text = "Log out", fontSize = 20.sp)}
     }
 }

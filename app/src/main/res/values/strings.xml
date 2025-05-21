@@ -5,4 +5,5 @@
     <string name="title_activity_home_screen">HomeScreen</string>
     <string name="title_activity_insights_screen">InsightsScreen</string>
     <string name="title_activity_register_screen">RegisterScreen</string>
+    <string name="title_activity_home_screen_content">HomeScreenContent</string>
 </resources>

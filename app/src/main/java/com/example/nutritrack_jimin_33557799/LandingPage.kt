@@ -62,6 +62,8 @@ class LandingPage : ComponentActivity() {
 @Composable
 fun WelcomeScreen(modifier: Modifier = Modifier){
     val context = LocalContext.current
+    val pref = context.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE)
+    val isLoggedIn = pref.getBoolean("isLoggedIn", false)
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -108,7 +110,12 @@ fun WelcomeScreen(modifier: Modifier = Modifier){
 
             Button(
                 modifier = Modifier.fillMaxWidth().height(60.dp),
-                onClick = { context.startActivity(Intent(context,LoginScreen::class.java))
+                onClick = {
+                    if (isLoggedIn) {
+                        context.startActivity(Intent(context, HomeScreen::class.java))
+                    } else {
+                        context.startActivity(Intent(context, LoginScreen::class.java))
+                    }
                 }
             ) {
                 Text(

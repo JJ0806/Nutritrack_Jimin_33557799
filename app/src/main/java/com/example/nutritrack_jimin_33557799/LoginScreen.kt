@@ -45,20 +45,20 @@ import androidx.core.content.edit
 class LoginScreen : ComponentActivity() {
     private val PatientViewModel: PatientViewModel by viewModels()
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Nutritrack_Jimin_33557799Theme {
-                LoginPage(modifier = Modifier.fillMaxSize(), PatientViewModel)
+            Nutritrack_Jimin_33557799Theme{
+                Scaffold(modifier = Modifier.fillMaxSize()){innerPadding->
+                    LoginPage(modifier = Modifier.padding(innerPadding), PatientViewModel)
+                }
             }
         }
     }
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginPage(modifier: Modifier = Modifier, PatientViewModel: PatientViewModel) {
     val context = LocalContext.current
@@ -109,6 +109,7 @@ fun LoginMenu(context:Context, PatientViewModel: PatientViewModel) {
             val prefs = context.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE)
             with(prefs.edit()) {
                 putInt("id", selectedUserID.toInt())
+                putBoolean("isLoggedIn", true)
                 apply()
             }
             context.startActivity(Intent(context, QuestionScreen()::class.java))

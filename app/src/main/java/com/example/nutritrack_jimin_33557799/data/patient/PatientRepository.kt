@@ -17,10 +17,6 @@ class PatientRepository(private val applicationContext: Context){
         return patientDao.getAllPatients()
     }
 
-    suspend fun insert (patient: Patient){
-        patientDao.insert(patient)
-    }
-
     fun getAllUserIDs(): List<Int>{
         return patientDao.getAllUserIDs()
     }
@@ -28,6 +24,51 @@ class PatientRepository(private val applicationContext: Context){
     fun getPatientByID(userID: Int): Patient?{
         return patientDao.getPatientByID(userID)
     }
+
+    fun getMaleScoresByPatientId(id: Int): List<Double>? {
+        val patient = patientDao.getPatientByID(id)
+        if (patient != null) {
+            return listOf(
+                patient.heifaTotalScoreMale,
+                patient.discretionaryHEIFAscoreMale,
+                patient.vegetablesHEIFAscoreMale,
+                patient.fruitHEIFAscoreMale,
+                patient.grainsAndCerealsHEIFAscoreMale,
+                patient.wholeGrainsHEIFAscoreMale,
+                patient.meatAndAlternativesHEIFAscoreMale,
+                patient.dairyAndAlternativesHEIFAscoreMale,
+                patient.sodiumHEIFAscoreMale,
+                patient.alcoholHEIFAscoreMale,
+                patient.waterHEIFAscoreMale,
+                patient.sugarHEIFAscoreMale,
+                patient.unsaturatedFatHEIFAscoreMale
+            )
+        }
+        return null
+    }
+
+    fun getFemaleScoresByPatientId(id: Int): List<Double>? {
+        val patient = patientDao.getPatientByID(id)
+        if (patient != null) {
+            return listOf(
+                patient.heifaTotalScoreFemale,
+                patient.discretionaryHEIFAscoreFemale,
+                patient.vegetablesHEIFAscoreFemale,
+                patient.fruitHEIFAscoreFemale,
+                patient.grainsAndCerealsHEIFAscoreFemale,
+                patient.wholeGrainsHEIFAscoreFemale,
+                patient.meatAndAlternativesHEIFAscoreFemale,
+                patient.dairyAndAlternativesHEIFAscoreFemale,
+                patient.sodiumHEIFAscoreFemale,
+                patient.alcoholHEIFAscoreFemale,
+                patient.waterHEIFAscoreFemale,
+                patient.sugarHEIFAscoreFemale,
+                patient.unsaturatedFatHEIFAscoreFemale
+            )
+        }
+        return null
+    }
+
 
     fun getPatientPassword(userID: Int): String?{
         return patientDao.getPasswordByID(userID)

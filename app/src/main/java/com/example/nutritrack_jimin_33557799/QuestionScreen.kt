@@ -64,7 +64,6 @@ import kotlin.getValue
 class QuestionScreen : ComponentActivity() {
     private val FoodIntakeViewModel: FoodIntakeViewModel by viewModels()
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -79,13 +78,14 @@ class QuestionScreen : ComponentActivity() {
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestionScreen(modifier: Modifier = Modifier, FoodIntakeViewModel: FoodIntakeViewModel) {
     val mContext = LocalContext.current
     var selectedPersona by remember { mutableStateOf("") }
-    val mTime = remember { mutableStateOf("") }
-    val timeList = remember { mutableListOf("") }
+    val mealTime = remember { mutableStateOf("") }
+    val sleepTime = remember { mutableStateOf("") }
+    val wakeTime = remember { mutableStateOf("") }
+    val timeList = remember {  mutableStateListOf("", "", "") }
     var chosenCategories: SnapshotStateMap<String, Boolean>
     var errorMessage by remember { mutableStateOf("") }
     val personaNames = listOf(
@@ -117,6 +117,7 @@ fun QuestionScreen(modifier: Modifier = Modifier, FoodIntakeViewModel: FoodIntak
         "I’m not bothered about healthy eating. I don’t really see the point " +
                 "and I don’t think about it. " +
                 "I don’t really notice healthy eating tips or recipes and I don’t care what I eat.")
+    val userID =  mContext.getSharedPreferences("loginUserInfo", Context.MODE_PRIVATE).getInt("id", 0)
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(15.dp),
@@ -147,16 +148,19 @@ fun QuestionScreen(modifier: Modifier = Modifier, FoodIntakeViewModel: FoodIntak
             Text("What time do you normally eat your biggest meal?",
                 style = MaterialTheme.typography.bodySmall)
 
-            TimePicker(mTime)
+            TimePicker(mealTime)
+            if (mealTime.value.isNotEmpty()){
+                timeList[0] = mealTime.value
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text("What time do you go to sleep?",
                 style = MaterialTheme.typography.bodySmall)
 
-            TimePicker(mTime)
-            if (mTime.value.isNotEmpty()){
-                timeList[1] = mTime.value
+            TimePicker(sleepTime)
+            if (sleepTime.value.isNotEmpty()){
+                timeList[1] = sleepTime.value
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -164,9 +168,9 @@ fun QuestionScreen(modifier: Modifier = Modifier, FoodIntakeViewModel: FoodIntak
             Text("What time do you wake up in the morning?",
                 style = MaterialTheme.typography.bodySmall)
 
-            TimePicker(mTime)
-            if (mTime.value.isNotEmpty()){
-                timeList[2] = mTime.value
+            TimePicker(wakeTime)
+            if (wakeTime.value.isNotEmpty()){
+                timeList[2] = wakeTime.value
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -187,9 +191,9 @@ fun QuestionScreen(modifier: Modifier = Modifier, FoodIntakeViewModel: FoodIntak
                     modifier = Modifier,
                     onClick = {
                         if (selectedPersona.isNotEmpty() && timeList.isNotEmpty() && chosenCategories.isNotEmpty()){
-
-
-
+                            FoodIntakeViewModel.updateFoodIntakebyID(userID, chosenCategories)
+                            FoodIntakeViewModel.updateTimes(userID, timeList)
+                            FoodIntakeViewModel.updatePersona(userID, selectedPersona)
                             mContext.startActivity(Intent(mContext,HomeScreen::class.java))
                     }
                         else{
@@ -204,7 +208,7 @@ fun QuestionScreen(modifier: Modifier = Modifier, FoodIntakeViewModel: FoodIntak
     }
 }
 
-@Preview
+
 @Composable
 fun dietCategories(): SnapshotStateMap<String, Boolean> {
     val foodCategories = listOf(

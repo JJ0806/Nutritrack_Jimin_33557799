@@ -6,11 +6,33 @@ import com.example.nutritrack_jimin_33557799.data.AppDatabase
 import kotlin.sequences.forEach
 
 class FoodIntakeRepository(private val applicationContext: Context){
-    val database = AppDatabase.getDatabase(applicationContext)
-    val foodDao = database.foodIntakeDao()
+    private val database = AppDatabase.getDatabase(applicationContext)
+    private val foodDao = database.foodIntakeDao()
 
     fun getFoodIntakeByID(userID: Int): FoodIntake?{
         return foodDao.getFoodIntakeByID(userID)
+    }
+
+    suspend fun ensureUserExists(userID: Int){
+        val existing = foodDao.getFoodIntakeByID(userID)
+        if (existing == null) {
+            foodDao.insert(FoodIntake(
+                userID = userID,
+                fruits = false,
+                vegetables = false,
+                grains = false,
+                redMeat = false,
+                seafood = false,
+                poultry = false,
+                fish = false,
+                eggs = false,
+                nuts = false,
+                persona = "",
+                mealTime = "",
+                sleepTime = "",
+                wakeTime = ""
+            ))
+        }
     }
 
     suspend fun updatePersona(userID: Int, persona: String){
@@ -38,7 +60,7 @@ class FoodIntakeRepository(private val applicationContext: Context){
     }
 
     suspend fun updateEggs(userID: Int, newvalue: Boolean){
-        foodDao.updateFruits(userID, newvalue)
+        foodDao.updateEggs(userID, newvalue)
     }
 
     suspend fun updateGrains(userID: Int, newvalue: Boolean){
@@ -56,7 +78,7 @@ class FoodIntakeRepository(private val applicationContext: Context){
         foodDao.updatePoultry(userID, newvalue)
     }
     suspend fun updateFish(userID: Int, newvalue: Boolean){
-        foodDao.updateFruits(userID, newvalue)
+        foodDao.updateFish(userID, newvalue)
     }
     suspend fun updateNuts(userID: Int, newvalue: Boolean){
         foodDao.updateNuts(userID, newvalue)

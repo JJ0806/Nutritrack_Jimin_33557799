@@ -2,6 +2,8 @@ package com.example.nutritrack_jimin_33557799.data.patient
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.DoubleState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.DisableContentCapture
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,6 +31,9 @@ class PatientViewModel(application: Application) : AndroidViewModel(application)
 
     private val _registerResult = MutableStateFlow<Boolean?>(null)
     val registerResult: StateFlow<Boolean?> = _registerResult.asStateFlow()
+
+    private val _allScores = MutableStateFlow<List<Double>?>(null)
+    val allScores: StateFlow<List<Double>?> = _allScores.asStateFlow()
 
 
     fun loadPatientsFromCSV(context: Context) {
@@ -91,6 +96,19 @@ class PatientViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch(Dispatchers.IO) {
             val userIDs = patientRepository.getAllUserIDs()
             _userIDs.value = userIDs
+        }
+    }
+
+    fun getScores(id:Int, sex: String){
+        viewModelScope.launch(Dispatchers.IO) {
+            if(sex == "Male"){
+                val scores = patientRepository.getMaleScoresByPatientId(id)
+                _allScores.value = scores
+            }
+            else{
+                val scores = patientRepository.getFemaleScoresByPatientId(id)
+                _allScores.value = scores
+            }
         }
     }
 }
