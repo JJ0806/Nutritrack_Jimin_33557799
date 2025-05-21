@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -52,18 +54,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutritrack_jimin_33557799.data.foodintake.FoodIntakeViewModel
+import com.example.nutritrack_jimin_33557799.data.patient.PatientViewModel
 import com.example.nutritrack_jimin_33557799.ui.theme.Nutritrack_Jimin_33557799Theme
 import org.json.JSONObject
 import java.util.Calendar
+import kotlin.getValue
 
 class QuestionScreen : ComponentActivity() {
+    private val FoodIntakeViewModel: FoodIntakeViewModel by viewModels()
+
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             Nutritrack_Jimin_33557799Theme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding->
-                    QuestionScreen(modifier = Modifier.padding(innerPadding))
+                    QuestionScreen(modifier = Modifier.padding(innerPadding), FoodIntakeViewModel)
                 }
             }
         }
@@ -71,9 +79,9 @@ class QuestionScreen : ComponentActivity() {
 }
 
 
-@Preview
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuestionScreen(modifier: Modifier = Modifier) {
+fun QuestionScreen(modifier: Modifier = Modifier, FoodIntakeViewModel: FoodIntakeViewModel) {
     val mContext = LocalContext.current
     var selectedPersona by remember { mutableStateOf("") }
     val mTime = remember { mutableStateOf("") }
