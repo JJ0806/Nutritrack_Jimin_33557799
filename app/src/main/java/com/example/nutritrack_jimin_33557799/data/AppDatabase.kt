@@ -6,16 +6,21 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.nutritrack_jimin_33557799.data.foodintake.FoodIntake
 import com.example.nutritrack_jimin_33557799.data.foodintake.FoodIntakeDao
+import com.example.nutritrack_jimin_33557799.data.genAI.TipsDao
 import com.example.nutritrack_jimin_33557799.data.patient.Patient
 import com.example.nutritrack_jimin_33557799.data.patient.PatientDao
+import com.example.nutritrack_jimin_33557799.data.tips.Tips
 
 
-@Database(entities = [Patient::class, FoodIntake::class], version = 1, exportSchema = false)
+@Database(entities = [Patient::class, FoodIntake::class, Tips:: class], version = 1, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun patientDao(): PatientDao
 
     abstract fun foodIntakeDao(): FoodIntakeDao
+
+    abstract fun tipsDao(): TipsDao
+
 
     companion object{
 
