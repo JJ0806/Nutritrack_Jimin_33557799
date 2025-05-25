@@ -1,8 +1,13 @@
 package com.example.nutritrack_jimin_33557799.data.genAI
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutritrack_jimin_33557799.data.patient.Patient
+import com.example.nutritrack_jimin_33557799.data.patient.PatientRepository
+import com.example.nutritrack_jimin_33557799.data.tips.Tips
 import com.example.nutritrack_jimin_33557799.data.tips.TipsDao
+import com.example.nutritrack_jimin_33557799.data.tips.TipsRepository
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.ai.client.generativeai.type.content
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class GenAIViewModel(private val repository: TipsRepository): ViewModel() {
+class GenAIViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = TipsRepository(application)
+
     private val _uiState: MutableStateFlow<UiState> =
         MutableStateFlow(UiState.Initial)
 

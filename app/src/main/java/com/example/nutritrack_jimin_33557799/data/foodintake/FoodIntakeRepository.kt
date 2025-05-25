@@ -2,7 +2,6 @@ package com.example.nutritrack_jimin_33557799.data.foodintake
 
 import android.content.Context
 import android.util.Log
-import com.example.nutritrack_jimin_33557799.data.AppDatabase
 import kotlin.sequences.forEach
 
 class FoodIntakeRepository(private val applicationContext: Context){

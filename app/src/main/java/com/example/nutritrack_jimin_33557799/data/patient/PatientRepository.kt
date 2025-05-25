@@ -2,7 +2,6 @@ package com.example.nutritrack_jimin_33557799.data.patient
 
 import android.content.Context
 import android.util.Log
-import com.example.nutritrack_jimin_33557799.data.AppDatabase
 
 class PatientRepository(private val applicationContext: Context){
     val database = AppDatabase.getDatabase(applicationContext)

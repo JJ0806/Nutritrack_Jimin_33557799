@@ -1,4 +1,12 @@
 package com.example.nutritrack_jimin_33557799.data.tips
 
-class TipsRepository {
+import android.content.Context
+import com.example.nutritrack_jimin_33557799.data.tips.Tips
+
+class TipsRepository(applicationContext: Context) {
+    val database = AppDatabase.getDatabase(applicationContext)
+    val tipsDao = database.tipsDao()
+
+    suspend fun insertTip(tip: Tips) = tipsDao.insertTip(tip)
+    fun getTipsForUser(userId: Int) = tipsDao.getTipsForUser(userId)
 }

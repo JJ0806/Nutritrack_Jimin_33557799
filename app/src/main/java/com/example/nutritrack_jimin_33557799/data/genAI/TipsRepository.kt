@@ -1,7 +1,7 @@
 package com.example.nutritrack_jimin_33557799.data.genAI
 
 import android.content.Context
-import com.example.nutritrack_jimin_33557799.data.AppDatabase
+import com.example.nutritrack_jimin_33557799.data.tips.Tips
 
 class TipsRepository(applicationContext: Context) {
     val database = AppDatabase.getDatabase(applicationContext)
