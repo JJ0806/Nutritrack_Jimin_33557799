@@ -1,6 +1,7 @@
 package com.example.nutritrack_jimin_33557799.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -12,7 +13,10 @@ import com.example.nutritrack_jimin_33557799.data.patient.Patient
 import com.example.nutritrack_jimin_33557799.data.patient.PatientDao
 
 
-@Database(entities = [Patient::class, FoodIntake::class, Tips:: class], version = 1, exportSchema = false)
+@Database(entities = [Patient::class, FoodIntake::class, Tips:: class], version = 2,
+    autoMigrations = [
+        AutoMigration (from = 1, to = 2, spec = AppDatabase.)
+    ], exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun patientDao(): PatientDao
